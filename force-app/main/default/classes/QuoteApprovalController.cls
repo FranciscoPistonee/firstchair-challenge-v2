@@ -2,6 +2,7 @@ public without sharing class QuoteApprovalController {
 
     @AuraEnabled(cacheable=true)
     public static List<Quote> getPendingQuotes() {
+     System.debug('>>> ENTRO AL METODO getPendingQuotes');
         return [
             SELECT Id, Name, Discount__c, Total_Amount__c, Opportunity.Name
             FROM Quote
@@ -13,13 +14,25 @@ public without sharing class QuoteApprovalController {
 
     @AuraEnabled
     public static void approveQuote(Id quoteId) {
-        Quote q = [
-            SELECT Id, Approval_Status__c
-            FROM Quote
-            WHERE Id = :quoteId
-            LIMIT 1
-        ];
-        q.Approval_Status__c = 'Approved';
-        update q;
+    if (quoteId == null) {
+        throw new AuraHandledException('quoteId is null');
+    }
+
+    List<Quote> quotes = [
+        SELECT Id, Approval_Status__c
+        FROM Quote
+        WHERE Id = :quoteId
+        LIMIT 1
+    ];
+
+    if (quotes.isEmpty()) {
+        throw new AuraHandledException(
+            'No se encontró el Quote con Id ' + quoteId
+        );
+    }
+
+    Quote q = quotes[0];
+    q.Approval_Status__c = 'Approved';
+    update q;
     }
 }
